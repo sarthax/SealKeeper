@@ -1,6 +1,6 @@
 addon.name    = 'sealkeeper';
 addon.author  = 'sarthax';
-addon.version = '0.1.0';
+addon.version = '0.1.1';
 addon.desc    = 'Tracks Valhalla Exchange NPC turn-ins (seals and upgrade materials) and trades them after you confirm.';
 
 require('common');
