@@ -133,6 +133,13 @@ local FEET = {
     DNC = { 3101, 'Shewriwhile' }, SCH = { 3103, 'Slaughterous Smilodon' },
 };
 
+-- The Empyrean set of each job, shortened the way the game shortens its item names.
+data.SETS = {
+    WAR = 'Rvg.', MNK = 'Tantra', WHM = 'Orison', BLM = 'Goetia', RDM = 'Estq.', THF = 'Raid.', PLD = 'Creed',
+    DRK = 'Bale', BST = 'Ferine', BRD = "Aoidos'", RNG = 'Sylvan', SAM = 'Unkai', NIN = 'Iga', DRG = 'Lncr.',
+    SMN = "Caller's", BLU = 'Mavi', COR = 'Nvrch.', PUP = 'Cirque', DNC = 'Charis', SCH = 'Svnt.',
+};
+
 -- +2 materials: per slot, Stone / Coin / Jewel / Card, with the jobs that use each.
 data.KINDS = { 'Stone', 'Coin', 'Jewel', 'Card' };
 local PLUS2 = {

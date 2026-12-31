@@ -85,9 +85,9 @@ local function weapon_grid(app)
     end
 end
 
-local BASE = { owned = { GREEN, 'owned' }, slip = { GREEN, 'slip %02d' }, upgraded = { BLUE, 'upgraded' }, none = { GREY, '-' } };
+local BASE = { owned = { GREEN, 'owned' }, slip = { GREEN, 'slip %02d' }, none = { GREY, '-' } };
 
--- Which unupgraded Empyrean pieces are held, stored or already traded in.
+-- Which unupgraded Empyrean pieces are held or stored.
 local function base_grid(app)
     wrapped(GREY, 'The Empyrean pieces before +1. Click a cell to open its +1 turn-in.');
     if (imgui.BeginTable('sk_bgrid', 6, bit.bor(ImGuiTableFlags_Borders, ImGuiTableFlags_RowBg))) then
@@ -96,7 +96,7 @@ local function base_grid(app)
         imgui.TableHeadersRow();
         for j, job in ipairs(data.JOBS) do
             imgui.TableNextRow();
-            imgui.TableNextColumn(); imgui.Text(job);
+            imgui.TableNextColumn(); imgui.Text(job .. ' ' .. data.SETS[job]);
             for s = 1, 5 do
                 imgui.TableNextColumn();
                 local r = data.recipes[('+1:%s:%d'):format(job, s)];
@@ -131,7 +131,8 @@ local function armor_grid(app)
         imgui.TableHeadersRow();
         for j, job in ipairs(data.JOBS) do
             imgui.TableNextRow();
-            imgui.TableNextColumn(); imgui.Text(job);
+            imgui.TableNextColumn();
+            imgui.Text((data.TIERS[ui.tier].key == 'af2') and job or (job .. ' ' .. data.SETS[job]));
             for s = 1, 5 do
                 imgui.TableNextColumn();
                 local r = data.recipes[('%s:%s:%d'):format(data.TIERS[ui.tier].key, job, s)];
@@ -243,8 +244,7 @@ local function piece_tab(app)
     if (done) then
         local id = core.owned(data, totals, r);
         if (id) then
-            wrapped(GREEN, ('%s: %s'):format((id == r.result) and 'Held in' or ('Upgraded to ' .. app.name(id) .. ', in'),
-                core.where(totals, id)));
+            wrapped(GREEN, ('Held in: %s'):format(core.where(totals, id)));
         end
     end
     local base = core.have(totals, r.base) > 0;
@@ -283,6 +283,60 @@ local function tracked_list(app, list, id)
     end
 end
 
+-- The monsters of each zone. `tag` keeps the buttons of a monster listed twice apart.
+local function zone_list(app, zones, tag)
+    for _, z in ipairs(zones) do
+        imgui.TextColored(BLUE, z.zone);
+        for _, entry in ipairs(z.nms) do
+            local parts = {};
+            for _, d in ipairs(entry.drops) do
+                parts[#parts + 1] = ('%s (need %d%s)'):format(app.name(d.id), d.short, d.rank and (', rank ' .. d.rank) or '');
+            end
+            local id = tag .. entry.name;
+            if (imgui.SmallButton(entry.name .. '##sk_hunt' .. tag)) then open_mob(entry.name); end
+            imgui.SameLine();
+            link_buttons(app, entry.name, nil, 'sk_hunt' .. id);
+            imgui.SameLine();
+            imgui.TextWrapped(('c%d %s: %s'):format(entry.info.conflux, entry.info.pos, table.concat(parts, '; ')));
+            if (entry.info.note) then imgui.Indent(); wrapped(GREY, entry.info.note); imgui.Unindent(); end
+        end
+    end
+end
+
+local SORTS = { { 'zone', 'Zone' }, { 'seal', 'Seal / item' }, { 'job', 'Job' } };
+
+-- Where to hunt: by zone, or by zone within each needed item or each job.
+local function hunt_list(app, totals, needs)
+    imgui.Text('Sort by');
+    for _, s in ipairs(SORTS) do
+        imgui.SameLine();
+        if (imgui.Button(((app.hunt_sort() == s[1]) and '* ' or '') .. s[2] .. '##sk_sort')) then app.set_hunt_sort(s[1]); end
+    end
+    local sort = app.hunt_sort();
+    if (sort == 'seal') then
+        for _, n in ipairs(needs) do
+            local zones = core.hunt(data, totals, { n });
+            if (#zones > 0) then
+                imgui.Separator();
+                icon(n.id);
+                imgui.TextColored(YELLOW, ('%s  %d/%d'):format(app.name(n.id), n.have, n.need));
+                zone_list(app, zones, '_i' .. n.id);
+            end
+        end
+    elseif (sort == 'job') then
+        for _, group in ipairs(core.needs_by_job(data, totals, app.goals())) do
+            local zones = core.hunt(data, totals, group.needs);
+            if (#zones > 0) then
+                imgui.Separator();
+                imgui.TextColored(YELLOW, group.job);
+                zone_list(app, zones, '_j' .. group.job);
+            end
+        end
+    else
+        zone_list(app, core.hunt(data, totals, needs), '');
+    end
+end
+
 local function hunt_tab(app)
     local totals = app.totals();
     local tracked = core.tracked(data, app.goals());
@@ -305,21 +359,7 @@ local function hunt_tab(app)
     local gil = core.gil_needed(data, totals, app.goals());
     if (gil > 0) then imgui.TextColored(totals.gil >= gil and GREEN or YELLOW, ('Gil  %d/%d'):format(totals.gil, gil)); end
     imgui.Separator();
-    for _, z in ipairs(core.hunt(data, totals, needs)) do
-        imgui.TextColored(BLUE, z.zone);
-        for _, entry in ipairs(z.nms) do
-            local parts = {};
-            for _, d in ipairs(entry.drops) do
-                parts[#parts + 1] = ('%s (need %d%s)'):format(app.name(d.id), d.short, d.rank and (', rank ' .. d.rank) or '');
-            end
-            if (imgui.SmallButton(entry.name .. '##sk_hunt')) then open_mob(entry.name); end
-            imgui.SameLine();
-            link_buttons(app, entry.name, nil, 'sk_hunt' .. entry.name);
-            imgui.SameLine();
-            imgui.TextWrapped(('c%d %s: %s'):format(entry.info.conflux, entry.info.pos, table.concat(parts, '; ')));
-            if (entry.info.note) then imgui.Indent(); wrapped(GREY, entry.info.note); imgui.Unindent(); end
-        end
-    end
+    hunt_list(app, totals, needs);
 end
 
 local function weapon_step(app, r)

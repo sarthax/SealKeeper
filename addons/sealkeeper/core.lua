@@ -67,16 +67,13 @@ function core.where(totals, id)
     return table.concat(out, ', ');
 end
 
--- Whether this turn-in (or a later upgrade of its result) is already owned.
+-- Whether this turn-in's result is already owned. Armor tiers are separate items; a weapon also
+-- counts when a later level of it is owned, since upgrading uses the weapon up.
 function core.done(data, totals, r)
     if (r.repeatable) then return false; end
     if (have(totals, r.result) > 0) then return true; end
     for _, id in ipairs(r.later or {}) do
         if (have(totals, id) > 0) then return true; end
-    end
-    if (r.tier == '+1') then
-        local next_step = data.recipes[('+2:%s:%d'):format(r.job, r.slot)];
-        return have(totals, next_step.result) > 0;
     end
     return false;
 end
@@ -102,7 +99,6 @@ end
 function core.owned(data, totals, r)
     local ids = { r.result };
     for _, id in ipairs(r.later or {}) do ids[#ids + 1] = id; end
-    if (r.tier == '+1') then ids[#ids + 1] = data.recipes[('+2:%s:%d'):format(r.job, r.slot)].result; end
     local stored_id, number;
     for _, id in ipairs(ids) do
         local t = totals[id];
@@ -114,15 +110,14 @@ function core.owned(data, totals, r)
     return stored_id, number;
 end
 
--- The unupgraded Empyrean piece behind a +1 turn-in: 'owned', 'slip' (with its number), 'upgraded'
--- (traded in for +1 or +2 already) or 'none'.
+-- The unupgraded Empyrean piece behind a +1 turn-in: 'owned', 'slip' (with its number) or 'none'.
 function core.base_state(data, totals, r)
     local t = totals[r.base];
     if (t) then
         if (next(t.bags)) then return 'owned'; end
         return 'slip', t.slip;
     end
-    return core.done(data, totals, r) and 'upgraded' or 'none';
+    return 'none';
 end
 
 -- 'done', 'ready' (tradeable now), 'stored' (all owned, not all in inventory),
@@ -217,6 +212,31 @@ function core.hunt(data, totals, needs)
         out[#out + 1] = { zone = zone, nms = list };
     end
     table.sort(out, function (a, b) return a.zone < b.zone end);
+    return out;
+end
+
+-- What the tracked turn-ins need, one group per job in job order, then any without a job.
+-- Returns { { job, needs } }; each job's needs are counted on their own, and finished jobs are left out.
+function core.needs_by_job(data, totals, goals)
+    local by_job = {};
+    for key in pairs(goals) do
+        local r = data.recipes[key];
+        if (r) then
+            local job = r.job or 'Weapons';
+            by_job[job] = by_job[job] or {};
+            by_job[job][key] = true;
+        end
+    end
+    local order = {};
+    for _, job in ipairs(data.JOBS) do order[#order + 1] = job; end
+    order[#order + 1] = 'Weapons';
+    local out = {};
+    for _, job in ipairs(order) do
+        if (by_job[job]) then
+            local needs = core.needs(data, totals, by_job[job]);
+            if (#needs > 0) then out[#out + 1] = { job = job, needs = needs }; end
+        end
+    end
     return out;
 end
 

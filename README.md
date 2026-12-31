@@ -15,11 +15,11 @@ sending modified packets. The trade button builds and sends a trade packet. Usin
 
 | Tab | What it does |
 |---|---|
-| Overview | Every job and slot for a tier: done, READY, stored, partial. Click a cell for details. An Armor section (the unupgraded Empyrean pieces, and each tier) and a Weapons section (relic or mythic, weapon by level); a cell opens that piece or weapon. |
+| Overview | Every job and slot for a tier: done, READY, stored (you have all the materials, but not all in your inventory), partial. Click a cell for details. An Armor section (the unupgraded Empyrean pieces, and each tier) and a Weapons section (relic or mythic, weapon by level); a cell opens that piece or weapon. NQ, +1 and +2 armor are tracked separately: each page shows only that piece, held or on a slip. The Empyrean grids name each job's set, such as THF Raid. |
 | Piece | Base piece, materials, where they are, which monsters. "Track this piece" adds it to the hunt list. Trade button. |
 | Weapons | Relic Lv80/85/90 and mythic Lv75/80/85/90: weapon to trade, materials, gil, track and trade. |
 | Counts | +2 Stones, Coins, Jewels and Cards, +1 seals, relic items, weapon currencies and gil, across every bag. Hover for the bags. |
-| Hunt | What the tracked pieces still need, by zone and monster. Click a monster. |
+| Hunt | What the tracked pieces still need, by zone and monster. Sort by zone, by seal or item (one group per needed item), or by job (each job counted on its own). The choice is remembered. Click a monster. |
 | Monster | Conflux and map position, the `???` with distance and direction, pop items and key items, whether the monster is visible, and family, senses, weaknesses and TP moves. BG-Wiki, FFXIclopedia and Valhalla DB buttons. |
 | Log | NPC distance and recent messages. |
 

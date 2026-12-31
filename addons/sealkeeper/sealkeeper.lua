@@ -1,6 +1,6 @@
 addon.name    = 'sealkeeper';
 addon.author  = 'sarthax';
-addon.version = '0.1.1';
+addon.version = '0.1.4';
 addon.desc    = 'Tracks Valhalla Exchange NPC turn-ins (seals and upgrade materials) and trades them after you confirm.';
 
 require('common');
@@ -16,7 +16,7 @@ local icons = require('icons');
 
 local RESULT_WAIT = 10; -- seconds to wait for the new item after a trade
 
-local options = settings.load(T{ goals = T{}, npc_id = 0, announce = true });
+local options = settings.load(T{ goals = T{}, npc_id = 0, announce = true, hunt_sort = 'zone' });
 
 local app = { log = {} };
 local state = { totals = nil, bags = nil, scanned = -10, confirming = nil, pending = nil, seen = nil };
@@ -98,6 +98,8 @@ end
 
 function app.totals() if (not state.totals) then scan(true); end return state.totals; end
 function app.goals() return options.goals; end
+function app.hunt_sort() return options.hunt_sort; end
+function app.set_hunt_sort(sort) options.hunt_sort = sort; settings.save(); end
 function app.pending() return state.pending; end
 function app.confirming() return state.confirming; end
 function app.cancel() state.confirming = nil; end

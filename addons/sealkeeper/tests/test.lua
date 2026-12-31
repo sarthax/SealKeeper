@@ -43,7 +43,7 @@ check(core.status(data, core.totals(bags), war) == 'ready', 'ready');
 check(not core.plan_trade({ [0] = { item(1, 12008, 1, { equipped = true }), item(3, 3110, 9) } }, war), 'worn piece refused');
 check(not core.plan_trade({ [0] = { item(1, 12008, 1), item(3, 3110, 7) } }, war), 'short refused');
 check(core.status(data, core.totals({ [0] = { item(1, 12008, 1) }, [1] = { item(1, 3110, 8) } }), war) == 'stored', 'stored');
-check(core.status(data, core.totals({ [8] = { item(1, 11064, 1) } }), war) == 'done', '+2 owned means +1 done');
+check(core.status(data, core.totals({ [8] = { item(1, 11064, 1) } }), war) ~= 'done', '+2 owned does not mean +1 done');
 
 local packet = core.trade_packet(17924366, 270, plan.items);
 check(#packet == 64 and packet[1] == 0x36, 'packet size');
@@ -287,6 +287,24 @@ for _, id in ipairs({ 'sk_src', 'sk_hunt' }) do
     handlers.d3d_present();
     check(opened[#opened] == links.mob(require('dbids')[name]), 'monster DB link ' .. id);
 end
+-- The Hunt sorts: each draws every monster, with its links still working.
+do
+    local r = data.recipes['+1:WAR:1'];
+    local name, item_id = r.materials[1].sources[1].name, r.materials[1].id;
+    local groups = core.needs_by_job(data, core.totals({}), { ['+1:MNK:1'] = true, ['+1:WAR:1'] = true });
+    check(#groups == 2 and groups[1].job == 'WAR' and groups[2].job == 'MNK', 'job order');
+    check(#core.needs_by_job(data, core.totals({ [0] = { item(1, r.result, 1) } }), { [r.key] = true }) == 0, 'owned job left out');
+    for _, sort in ipairs({ { 'Seal / item', '_i' .. item_id }, { 'Job', '_jWAR' }, { 'Zone', '' } }) do
+        clicked = sort[1] .. '##sk_sort';
+        handlers.d3d_present();
+        clicked = '* ' .. sort[1] .. '##sk_sort'; -- marked once chosen
+        handlers.d3d_present();
+        local seen = #opened;
+        clicked = 'BG##sk_hunt' .. sort[2] .. name;
+        handlers.d3d_present();
+        check(#opened > seen and opened[#opened] == links.bgwiki(name), 'hunt sort ' .. sort[1]);
+    end
+end
 check(require('dbids')['Gieremund'] == 17658288 and require('dbids')['Fistule'] == 16838913, 'IDs seen on the database');
 -- Icons: the files that hold tracked items, the command, and every tab drawn with an icon present.
 local icons = require('icons');
@@ -312,7 +330,7 @@ do
     local function state(bags) return core.base_state(data, core.totals(bags), r); end
     check(state({}) == 'none', 'no base');
     check(state({ [0] = { item(1, r.base, 1) } }) == 'owned', 'base owned');
-    check(state({ [0] = { item(1, r.result, 1) } }) == 'upgraded', 'base upgraded');
+    check(state({ [0] = { item(1, r.result, 1) } }) == 'none', 'owning the +1 is not owning the base');
     local slip_id, position;
     for id, s in pairs(require('slips')) do
         for k, stored in ipairs(s.items) do if (stored == r.base) then slip_id, position = id, k; end end
@@ -375,6 +393,22 @@ for kind, cell in pairs({ relic = 'sk_relic3_90', mythic = 'sk_mythic3_90' }) do
 end
 view.view = 'armor';
 
+-- The armor grids name each job's Empyrean set; relic armor does not.
+do
+    view.view = 'relic';
+    local seen, plain_text = {}, real.Text;
+    real.Text = function (s) seen[s] = true; end;
+    for _, job in ipairs(data.JOBS) do check(data.SETS[job], 'set name ' .. job); end
+    for _, grid in ipairs({ { 'base' }, { 1 }, { 2 }, { 3 } }) do
+        view.base = grid[1] == 'base';
+        if (not view.base) then view.tier = grid[1]; end
+        seen, now = {}, now + 20;
+        handlers.d3d_present();
+        local relic = grid[1] == 3;
+        check((seen['THF Raid.'] == true) ~= relic and (seen['THF'] == true or not relic), 'set label ' .. tostring(grid[1]));
+    end
+    view.base, view.tier, real.Text = false, 1, plain_text;
+end
 for name in pairs(require('data').NMS) do
     check(require('dbids')[name], 'DB ID ' .. name);
 end
